@@ -2,8 +2,6 @@
 نقطة تشغيل بديلة للتوافق.
 شغّل بأي من الأمرين:
   streamlit run main.py
-  helllo
-
   streamlit run app.py
 """
 
