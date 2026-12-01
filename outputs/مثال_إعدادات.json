@@ -1,0 +1,31 @@
+{
+  "config": {
+    "n": 60,
+    "beta": 0.3,
+    "gamma": 0.1,
+    "initial_infected": 2,
+    "max_steps": 60,
+    "seed": 42,
+    "network_type": "watts_strogatz",
+    "network_params": {
+      "k": 4,
+      "p": 0.1
+    }
+  },
+  "metadata": {
+    "metrics": {
+      "total_infected": 60,
+      "peak_infected": 35,
+      "time_to_peak": 13,
+      "epidemic_duration": 38,
+      "final_infection_proportion": 1.0,
+      "max_infection_proportion": 0.5833333333333334,
+      "attack_rate": 1.0,
+      "final_S": 0,
+      "final_I": 0,
+      "final_R": 60,
+      "n": 60,
+      "had_epidemic": true
+    }
+  }
+}

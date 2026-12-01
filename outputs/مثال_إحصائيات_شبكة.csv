@@ -1,0 +1,2 @@
+n_nodes,n_edges,average_degree,average_clustering,average_shortest_path,density,is_connected,n_components,largest_component_size,network_type
+60,116,3.8666666666666667,0.23123126873126873,2.6463276836158194,0.0655367231638418,True,1,60,barabasi_albert

@@ -1,0 +1,4 @@
+total_infected,peak_infected,time_to_peak,epidemic_duration,final_infection_proportion,max_infection_proportion,attack_rate,final_S,final_I,final_R,n,had_epidemic
+60,35,13,38,1.0,0.5833333333333334,1.0,0,0,60,60,True
+60,35,8,61,1.0,0.5833333333333334,1.0,0,1,59,60,True
+60,39,11,59,1.0,0.65,1.0,0,0,60,60,True
