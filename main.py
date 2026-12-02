@@ -13,6 +13,7 @@ import streamlit as st
 
 from src.epidemic import SimulationConfig
 from src.experiments import ExperimentRunner
+from src.fonts import cairo_font_face_css, cairo_font_stamp
 from src.metrics import compute_metrics
 from src.network import NetworkGenerator
 from src.plots import (
@@ -38,11 +39,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-st.markdown(
-    """
-    <style>
-    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap');
-
+_APP_CSS = """
     :root {
       --bg0: #070d0b;
       --bg1: #0c1612;
@@ -423,10 +420,18 @@ st.markdown(
     hr {
       border-color: rgba(52, 211, 153, 0.18) !important;
     }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+"""
+
+
+@st.cache_data(show_spinner=False)
+def _app_stylesheet(font_stamp: str) -> str:
+    """صفحة الأنماط مع خط القاهرة مضمّناً، بلا طلب خارجي عند أول فتح."""
+    if not font_stamp:
+        raise RuntimeError("ملفات خط القاهرة غير موجودة")
+    return "<style>\n" + cairo_font_face_css() + "\n" + _APP_CSS + "\n</style>"
+
+
+st.markdown(_app_stylesheet(cairo_font_stamp()), unsafe_allow_html=True)
 
 NET_NAMES = {
     "erdos_renyi": "عشوائية (Erdős–Rényi)",
