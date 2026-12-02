@@ -51,7 +51,10 @@ class TestComputeMetrics:
         assert m.time_to_peak is None
         assert m.epidemic_duration is None
         assert m.attack_rate == 0.0
-        assert not m.had_epidemic or m.total_infected == 0
+        assert m.had_epidemic is False
+        assert m.final_S == m.n
+        assert m.final_I == 0
+        assert m.final_R == 0
 
     def test_beta_zero_metrics(self):
         result = _run(beta=0.0, initial_infected=3)

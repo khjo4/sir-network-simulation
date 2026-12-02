@@ -100,7 +100,7 @@ class TestBetaZero:
 class TestGammaOne:
     def test_initial_infectees_recover_at_step_one(self):
         """
-        With خ³ = 1, agents infected at the *beginning* of a step recover
+        With γ = 1, agents infected at the *beginning* of a step recover
         by the end of that step.  Newly infected agents do NOT recover
         in the same step.
         """
@@ -113,7 +113,7 @@ class TestGammaOne:
         sim.seed_infection(n_infected=2)
         assert sim.count_infected() == 2
 
-        sim.step()  # خ³=1 â†’ both initial infectees recover
+        sim.step()  # γ=1 → both initial infectees recover
         assert sim.count_infected() == 0
         assert sim.count_recovered() == 2
 
@@ -131,10 +131,10 @@ class TestNewlyInfectedCannotRecoverSameStep:
     def test_same_step_protection(self):
         """
         Force a scenario: one infected connected to one susceptible,
-        خ²=1, خ³=1.  At step 1 the susceptible becomes infected and must
+        β=1, γ=1.  At step 1 the susceptible becomes infected and must
         NOT recover in that same step.
         """
-        g = nx.path_graph(2)  # 0â€”1
+        g = nx.path_graph(2)  # 0—1
         cfg = SimulationConfig(
             n=2, beta=1.0, gamma=1.0, initial_infected=1, max_steps=3, seed=0
         )
@@ -144,7 +144,7 @@ class TestNewlyInfectedCannotRecoverSameStep:
         assert sim.agents[1].is_susceptible()
 
         sim.step()
-        # Agent 0 (was infected) recovers (خ³=1)
+        # Agent 0 (was infected) recovers (γ=1)
         # Agent 1 (newly infected) stays infected
         assert sim.agents[0].is_recovered()
         assert sim.agents[1].is_infected()

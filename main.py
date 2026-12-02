@@ -13,6 +13,7 @@ import streamlit as st
 
 from src.epidemic import SimulationConfig
 from src.experiments import ExperimentRunner
+from src.fonts import cairo_font_face_css, cairo_font_stamp
 from src.metrics import compute_metrics
 from src.network import NetworkGenerator
 from src.plots import (
@@ -38,11 +39,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-st.markdown(
-    """
-    <style>
-    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap');
-
+_APP_CSS = """
     :root {
       --bg0: #070d0b;
       --bg1: #0c1612;
@@ -423,16 +420,81 @@ st.markdown(
     hr {
       border-color: rgba(52, 211, 153, 0.18) !important;
     }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+"""
+
+
+@st.cache_data(show_spinner=False)
+def _app_stylesheet(font_stamp: str) -> str:
+    """صفحة الأنماط مع خط القاهرة مضمّناً، بلا طلب خارجي عند أول فتح."""
+    if not font_stamp:
+        raise RuntimeError("ملفات خط القاهرة غير موجودة")
+    return "<style>\n" + cairo_font_face_css() + "\n" + _APP_CSS + "\n</style>"
+
+
+st.markdown(_app_stylesheet(cairo_font_stamp()), unsafe_allow_html=True)
 
 NET_NAMES = {
     "erdos_renyi": "عشوائية (Erdős–Rényi)",
     "watts_strogatz": "عالم صغير (Watts–Strogatz)",
     "barabasi_albert": "خالية من المقياس (Barabási–Albert)",
 }
+
+
+def _fmt_mean_std(exp, key: str, digits: int = 2) -> str:
+    """Format a repeated-run metric as mean ± std, matching the mean curve."""
+    mean = exp.mean_metrics.get(key)
+    std = exp.std_metrics.get(key, 0.0)
+    if mean is None or (isinstance(mean, float) and np.isnan(mean)):
+        return "—"
+    if std is None or (isinstance(std, float) and np.isnan(std)):
+        std = 0.0
+    return f"{mean:.{digits}f} ± {std:.{digits}f}"
+
+
+def _clean_numbers(mapping: dict) -> dict:
+    cleaned = {}
+    for key, value in mapping.items():
+        if isinstance(value, float) and (np.isnan(value) or np.isinf(value)):
+            cleaned[key] = None
+        else:
+            cleaned[key] = value
+    return cleaned
+
+
+def _warn_disconnected(exp, label: str) -> None:
+    n_disc = exp.disconnected_run_count()
+    if n_disc <= 0:
+        return
+    st.warning(
+        f"تحذير: شبكة {label} غير متصلة في {n_disc} من {exp.n_repetitions} تكرارات. "
+        "العدوى لا تنتقل بين المكوّنات المنفصلة، فقد يعكس معدل الهجوم تجزؤ الشبكة "
+        "لا طوبولوجيتها فقط."
+    )
+
+
+def _warn_step_limit(count: int, total: int, label: str | None = None) -> None:
+    """Arabic warning when a run stops at max_steps with infected nodes left."""
+    if count <= 0:
+        return
+    where = f"في شبكة {label}: " if label else ""
+    if total <= 1:
+        st.warning(
+            "تحذير: توقفت المحاكاة عند الحد الأقصى للخطوات وما زال هناك مصابون. "
+            "معدل الهجوم ونسبة الإصابة النهائية هنا حدّ أدنى فقط، لأن الوباء لم يكتمل بعد."
+        )
+        return
+    st.warning(
+        f"تحذير: {where}{count} من {total} تكرارات بلغت الحد الأقصى للخطوات مع بقاء مصابين. "
+        "في هذه التكرارات معدل الهجوم ونسبة الإصابة النهائية حدّ أدنى فقط، "
+        "لأن الوباء لم يكتمل بعد."
+    )
+
+
+def _consume_flag(name: str) -> bool:
+    if not st.session_state.get(name):
+        return False
+    del st.session_state[name]
+    return True
 
 for key, default in {
     "graph": None,
@@ -447,6 +509,12 @@ for key, default in {
 }.items():
     if key not in st.session_state:
         st.session_state[key] = default
+
+# نوايا التلوين تُطبَّق قبل إنشاء مربع الاختيار حتى لا يُعاد ضبطه وحده
+if _consume_flag("disarm_network_coloring"):
+    st.session_state["net_show_final"] = False
+if _consume_flag("arm_network_coloring"):
+    st.session_state["net_show_final"] = True
 
 st.markdown(
     """
@@ -582,14 +650,25 @@ with tab_network:
             help="للتوضيح قبل التشغيل فقط",
         )
 
-        has_result = st.session_state.result is not None
-        default_show_final = bool(st.session_state.get("show_final_states", False)) and has_result
+        result_for_color = st.session_state.result
+        sim_graph = getattr(result_for_color, "graph", None) if result_for_color is not None else None
+        same_graph = (
+            st.session_state.graph is not None
+            and sim_graph is not None
+            and st.session_state.graph is sim_graph
+        )
         show_sim_states = False
-        if has_result:
+        if same_graph:
+            if "net_show_final" not in st.session_state:
+                st.session_state.net_show_final = True
             show_sim_states = st.checkbox(
                 "عرض نتائج آخر محاكاة على الشبكة (S/I/R بما فيهم المتعافون)",
-                value=default_show_final if default_show_final else True,
                 key="net_show_final",
+            )
+        elif result_for_color is not None and st.session_state.graph is not None:
+            st.caption(
+                "تلوين S/I/R يُرسم على الشبكة التي نُفِّذت عليها المحاكاة. "
+                "الشبكة الحالية في هذا التبويب مختلفة، لذلك لا نلوّنها بنتائج تشغيل آخر."
             )
 
         if st.button("توليد الشبكة", type="primary"):
@@ -600,11 +679,27 @@ with tab_network:
                 st.session_state.net_type = net_type
                 st.session_state.net_params = {k: v for k, v in used.items() if k not in ("n", "seed")}
                 st.session_state.network_seed = int(seed)
-                # إعادة التوليد تلغي تلوين المحاكاة السابقة على هذه الشبكة الجديدة
+                # شبكة جديدة: نتائج المحاكاة السابقة لم تَعُد تصف هذا الرسم
+                st.session_state.result = None
+                st.session_state.metrics = None
+                st.session_state.experiment = None
+                st.session_state.network_state_counts = None
                 st.session_state.show_final_states = False
+                st.session_state.disarm_network_coloring = True
+                st.session_state.arm_network_coloring = False
                 st.success("تم توليد الشبكة — يمكن استخدامها حرفياً من تبويب المحاكاة")
             except Exception as exc:
                 st.error(f"خطأ: {exc}")
+
+    # بعد التوليد قد تتغير الشبكة أو تُمسح النتائج؛ لا نلوّن رسماً قديماً
+    sim_graph = getattr(st.session_state.result, "graph", None) if st.session_state.result is not None else None
+    same_graph = (
+        st.session_state.graph is not None
+        and sim_graph is not None
+        and st.session_state.graph is sim_graph
+    )
+    if not same_graph:
+        show_sim_states = False
 
     with right:
         if st.session_state.stats is None:
@@ -627,7 +722,7 @@ with tab_network:
             if not s.is_connected:
                 st.warning("الشبكة غير متصلة — يُحسب أقصر مسار على أكبر مكوّن فقط.")
 
-            if show_sim_states and st.session_state.result is not None:
+            if show_sim_states and same_graph and st.session_state.result is not None:
                 states = dict(st.session_state.result.final_states)
                 counts = {"S": 0, "I": 0, "R": 0}
                 for v in states.values():
@@ -745,6 +840,8 @@ with tab_sim:
             st.session_state.result = res
             st.session_state.metrics = compute_metrics(res)
             st.session_state.show_final_states = True
+            # يُفعَّل في بداية التشغيل التالي، قبل إنشاء مربع الاختيار
+            st.session_state.arm_network_coloring = True
             counts = {"S": 0, "I": 0, "R": 0}
             for v in res.final_states.values():
                 counts[v] = counts.get(v, 0) + 1
@@ -788,19 +885,35 @@ with tab_sim:
         if st.session_state.result is None:
             st.info("شغّل محاكاة لعرض النتائج هنا.")
         else:
+            exp = st.session_state.experiment
             m = st.session_state.metrics
             k1, k2, k3, k4 = st.columns(4)
-            k1.metric("إجمالي المصابين", m.total_infected)
-            k2.metric("ذروة الإصابة", m.peak_infected)
-            k3.metric("زمن الذروة", m.time_to_peak if m.time_to_peak is not None else "—")
-            k4.metric("معدل الهجوم", f"{m.attack_rate:.3f}")
+            if exp is not None:
+                k1.metric("إجمالي المصابين", _fmt_mean_std(exp, "total_infected"))
+                k2.metric("ذروة الإصابة", _fmt_mean_std(exp, "peak_infected"))
+                k3.metric("زمن الذروة", _fmt_mean_std(exp, "time_to_peak"))
+                k4.metric("معدل الهجوم", _fmt_mean_std(exp, "attack_rate", 3))
+                st.caption(
+                    "البطاقات والمنحنى يعرضان متوسط التكرارات ± الانحراف المعياري، "
+                    "بما يتوافق مع منحنى المتوسط."
+                )
+                _warn_step_limit(exp.censored_run_count(), exp.n_repetitions)
+            else:
+                k1.metric("إجمالي المصابين", m.total_infected)
+                k2.metric("ذروة الإصابة", m.peak_infected)
+                k3.metric("زمن الذروة", m.time_to_peak if m.time_to_peak is not None else "—")
+                k4.metric("معدل الهجوم", f"{m.attack_rate:.3f}")
+                _warn_step_limit(
+                    1 if st.session_state.result.reached_step_limit() else 0,
+                    1,
+                )
 
-            if st.session_state.experiment is not None:
+            if exp is not None:
                 st.plotly_chart(
-                    plot_aggregated_sir(st.session_state.experiment.aggregated_history),
+                    plot_aggregated_sir(exp.aggregated_history),
                     use_container_width=True,
                 )
-                st.dataframe(st.session_state.experiment.summary_table(), use_container_width=True)
+                st.dataframe(exp.summary_table(), use_container_width=True)
             else:
                 st.plotly_chart(
                     plot_sir_curves(st.session_state.result.history),
@@ -808,20 +921,23 @@ with tab_sim:
                 )
                 st.dataframe(st.session_state.result.history, use_container_width=True)
 
-            # شبكة ملونة بالحالات النهائية بعد المحاكاة
-            if st.session_state.graph is not None:
+            # شبكة ملونة بالحالات النهائية للشبكة التي نُفِّذت عليها المحاكاة فعلاً
+            simulated = getattr(st.session_state.result, "graph", None)
+            if simulated is not None:
                 counts = st.session_state.get("network_state_counts") or {}
                 c1, c2, c3 = st.columns(3)
                 c1.metric("S", counts.get("S", "—"))
                 c2.metric("I", counts.get("I", "—"))
                 c3.metric("R متعافون", counts.get("R", "—"))
+                if exp is not None:
+                    st.caption("ألوان العقد لحالات آخر تكرار؛ المؤشرات أعلاه هي المتوسط.")
                 st.plotly_chart(
                     plot_network(
-                        st.session_state.graph,
+                        simulated,
                         states=dict(st.session_state.result.final_states),
                         max_display_nodes=120,
                         title="الشبكة بعد المحاكاة (S / I / R)",
-                        seed=42,
+                        seed=int(st.session_state.result.config.seed or 42),
                     ),
                     use_container_width=True,
                 )
@@ -829,19 +945,43 @@ with tab_sim:
             out = Path("outputs")
             out.mkdir(exist_ok=True)
             if st.button("تصدير النتائج"):
+                stored_exp = st.session_state.experiment
+                stored_res = st.session_state.result
+                if stored_exp is not None:
+                    export_cfg = stored_exp.config
+                    extra = {
+                        "n_repetitions": stored_exp.n_repetitions,
+                        "metrics_mean": _clean_numbers(stored_exp.mean_metrics),
+                        "metrics_std": _clean_numbers(stored_exp.std_metrics),
+                        "replication_seeds": [
+                            int(stored_exp.config.seed or 0) + i
+                            for i in range(stored_exp.n_repetitions)
+                        ],
+                    }
+                    ExperimentRunner.export_metrics_csv(
+                        stored_exp, out / "مؤشرات_التكرارات.csv"
+                    )
+                    stats_source = stored_exp.raw_results[-1]
+                else:
+                    export_cfg = stored_res.config
+                    extra = {
+                        "n_repetitions": 1,
+                        "metrics": m.to_dict(),
+                    }
+                    stats_source = stored_res
+                used_params = {}
+                if stats_source.network_stats:
+                    used_params = stats_source.network_stats.get("parameters") or {}
+                extra["reused_graph"] = bool(used_params.get("reused_graph"))
                 ExperimentRunner.export_timeseries_csv(
-                    st.session_state.experiment or st.session_state.result,
+                    stored_exp or stored_res,
                     out / "سلاسل_زمنية.csv",
                 )
                 ExperimentRunner.export_config_json(
-                    cfg,
+                    export_cfg,
                     out / "إعدادات.json",
-                    extra={"metrics": m.to_dict()},
+                    extra=extra,
                 )
-                if st.session_state.experiment is not None:
-                    ExperimentRunner.export_metrics_csv(
-                        st.session_state.experiment, out / "مؤشرات_التكرارات.csv"
-                    )
                 st.success("تم الحفظ في مجلد outputs/")
 
 # ===========================================================================
@@ -890,20 +1030,25 @@ with tab_compare:
         if comp is None:
             st.info("اضغط «ابدأ المقارنة».")
         else:
+            for nt, exp in comp.items():
+                label = NET_NAMES[nt]
+                _warn_disconnected(exp, label)
+                _warn_step_limit(exp.censored_run_count(), exp.n_repetitions, label)
             st.plotly_chart(
                 plot_comparison_curves({k: v.aggregated_history for k, v in comp.items()}),
                 use_container_width=True,
             )
             rows = []
             for nt, exp in comp.items():
+                label = NET_NAMES[nt]
                 rows.append(
                     {
-                        "الشبكة": NET_NAMES[nt],
+                        "الشبكة": label,
                         "network_type": nt,
                         "معدل الهجوم": exp.mean_metrics.get("attack_rate"),
                         "ذروة الإصابة": exp.mean_metrics.get("peak_infected"),
                         "زمن الذروة": exp.mean_metrics.get("time_to_peak"),
-                        "متوسط الدرجة": exp.network_stats.average_degree if exp.network_stats else None,
+                        "متوسط الدرجة": exp.average_degree_across_runs(),
                         "attack_rate_mean": exp.mean_metrics.get("attack_rate"),
                         "peak_infected_mean": exp.mean_metrics.get("peak_infected"),
                         "time_to_peak_mean": exp.mean_metrics.get("time_to_peak"),
@@ -940,6 +1085,16 @@ with tab_sens:
             index=1,
             key="sens_net",
         )
+        heat_params = {
+            k: v
+            for k, v in NetworkGenerator.comparable_parameters(sn, 4.0)[snet].items()
+            if k != "n"
+        }
+        st.caption(
+            "معاملات الشبكة مضبوطة على متوسط درجة مستهدف ≈ 4، كما في المقارنة، "
+            "حتى لا يختلط أثر الطوبولوجيا باختلاف الكثافة بين ER و WS و BA. "
+            f"المعاملات: {heat_params}"
+        )
         betas = st.multiselect("قيم β", [0.1, 0.2, 0.3, 0.5], default=[0.1, 0.2, 0.3, 0.5])
         gammas = st.multiselect("قيم γ", [0.05, 0.1, 0.2, 0.4], default=[0.05, 0.1, 0.2, 0.4])
         if st.button("تشغيل المسح", type="primary") and betas and gammas:
@@ -947,16 +1102,21 @@ with tab_sens:
             df = runner.sensitivity_analysis(
                 n=sn,
                 network_type=snet,
+                network_params=heat_params,
                 beta_values=betas,
                 gamma_values=gammas,
                 max_steps=50,
                 n_repetitions=int(sreps),
                 seed=int(sseed),
+                target_avg_degree=4.0,
                 progress_callback=lambda d, t: bar.progress(d / t),
             )
             st.session_state.sensitivity = ("heat", df)
             st.success("تم")
     else:
+        st.caption(
+            "تُقارَن الشبكات الثلاث عند متوسط درجة مستهدف ≈ 4 حتى تبقى المقارنة عادلة."
+        )
         betas = st.multiselect(
             "قيم β",
             [0.1, 0.2, 0.3, 0.5, 0.7],

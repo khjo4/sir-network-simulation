@@ -92,6 +92,7 @@ class SimulationResult:
     infection_times: Dict[int, Optional[int]]
     recovery_times: Dict[int, Optional[int]]
     network_stats: Optional[Dict[str, Any]] = None
+    graph: Any = None
 
     @property
     def n(self) -> int:
@@ -101,6 +102,21 @@ class SimulationResult:
         """Verify S + I + R = N at every recorded time step."""
         totals = self.history["S"] + self.history["I"] + self.history["R"]
         return bool(np.all(totals == self.n))
+
+    def reached_step_limit(self) -> bool:
+        """True when the run hit ``max_steps`` while infected agents remain.
+
+        The attack rate and the final infected proportion are then lower
+        bounds: susceptible neighbours could still have been infected if
+        the simulation had continued.
+        """
+        if self.history is None or self.history.empty:
+            return False
+        final_i = int(self.history.iloc[-1]["I"])
+        if final_i <= 0:
+            return False
+        final_t = int(self.history.iloc[-1]["time"])
+        return final_t >= int(self.config.max_steps)
 
 
 class EpidemicSimulation:
@@ -375,6 +391,7 @@ class EpidemicSimulation:
             final_states={aid: a.state.value for aid, a in self.agents.items()},
             infection_times={aid: a.infection_time for aid, a in self.agents.items()},
             recovery_times={aid: a.recovery_time for aid, a in self.agents.items()},
+            graph=self.graph,
         )
 
     def get_agent_states_for_plot(self) -> Dict[int, str]:

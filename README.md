@@ -40,7 +40,7 @@ P_i = 1 - (1-\beta)^{k_i}
 ## هيكل المشروع
 
 ```
-semo/
+semolation/
 ├── main.py              # الواجهة التفاعلية (ملف واحد + تبويبات)
 ├── src/                 # منطق المحاكاة
 │   ├── agent.py         # الوكيل وحالاته
@@ -62,7 +62,21 @@ semo/
 
 ```bash
 python -m venv .venv
+```
+
+**ويندوز (PowerShell):**
+
+```powershell
 .\.venv\Scripts\Activate.ps1
+```
+
+**لينكس و macOS:**
+
+```bash
+source .venv/bin/activate
+```
+
+```bash
 pip install -r requirements.txt
 
 streamlit run main.py
@@ -72,7 +86,7 @@ pytest -v
 python scripts/generate_examples.py
 ```
 
-إذا ظهر خطأ `app.py` غير موجود أو صفحة فاضية، تأكد أنك داخل مجلد المشروع `d:\semo` وأن البيئة الافتراضية مفعّلة.
+إذا ظهر خطأ `app.py` غير موجود أو صفحة فاضية، تأكد أنك داخل مجلد المشروع `semolation` وأن البيئة الافتراضية مفعّلة.
 
 
 ---
