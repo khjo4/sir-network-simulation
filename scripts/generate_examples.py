@@ -45,7 +45,7 @@ def main() -> None:
     ExperimentRunner.export_network_stats_csv(stats, out / "مثال_إحصائيات_شبكة.csv")
 
     comparison = runner.compare_networks(
-        n=40, beta=0.3, gamma=0.1, max_steps=40, n_repetitions=2, seed=42
+        n=40, beta=0.3, gamma=0.1, max_steps=40, n_repetitions=10, seed=42
     )
     ExperimentRunner.export_comparison_csv(comparison, out / "مثال_مقارنة.csv")
     print("تم الحفظ في outputs/")

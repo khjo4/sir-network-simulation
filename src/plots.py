@@ -92,7 +92,8 @@ def plot_network(
         ids = [n for n in sub.nodes() if states.get(n, "S") == key]
         # دائماً نظهر S/I/R في المفتاح حتى لو العدد صفر
         if ids:
-            degrees = [sub.degree(n) for n in ids]
+            # درجة العقدة في الشبكة الكاملة، لا في العيّنة المرسومة
+            degrees = [int(graph.degree(n)) for n in ids]
             traces.append(
                 go.Scatter(
                     x=[pos[n][0] for n in ids],
@@ -104,8 +105,8 @@ def plot_network(
                         line=dict(width=0.5, color="#0b1511"),
                     ),
                     text=[
-                        f"الوكيل {n}<br>{STATE_LABELS[key]}<br>الدرجة: {sub.degree(n)}"
-                        for n in ids
+                        f"الوكيل {n}<br>{STATE_LABELS[key]}<br>الدرجة: {d}"
+                        for n, d in zip(ids, degrees)
                     ],
                     hoverinfo="text",
                     name=f"{STATE_LABELS[key]} ({len(ids)})",
@@ -125,7 +126,10 @@ def plot_network(
 
     note = ""
     if graph.number_of_nodes() > max_display_nodes:
-        note = f" (عرض {len(display_nodes)} من {graph.number_of_nodes()})"
+        note = (
+            f" (عرض {len(display_nodes)} من {graph.number_of_nodes()}"
+            " — الدرجة = درجة الشبكة الكاملة)"
+        )
 
     fig = go.Figure(data=traces)
     fig.update_layout(
