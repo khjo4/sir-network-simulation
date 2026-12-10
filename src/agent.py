@@ -1,5 +1,5 @@
 """الوكيل: فرد مستقل في الشبكة بحالة صحية وجيران محليين."""
-
+#صنف الوكيل، يعني حالاته S و I و R، وجيرانه،
 from __future__ import annotations
 
 from enum import Enum
@@ -142,7 +142,7 @@ class Agent:
         self.infection_duration = None
 
     # ------------------------------------------------------------------
-    # Representation
+    # Representation #
     # ------------------------------------------------------------------
 
     def __repr__(self) -> str:

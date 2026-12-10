@@ -48,7 +48,7 @@ def _sample_nodes(graph: nx.Graph, max_nodes: int, seed: int = 42) -> Set[int]:
     nodes = list(graph.nodes())
     if len(nodes) <= max_nodes:
         return set(nodes)
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(seed) #seed لتجنب التطابق في المحاكاة.
     return set(int(n) for n in rng.choice(nodes, size=max_nodes, replace=False))
 
 

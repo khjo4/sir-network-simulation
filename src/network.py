@@ -214,7 +214,7 @@ class NetworkGenerator:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def comparable_parameters(
+    def comparable_parameters( #بتحوّل الدرجة المستهدفة لـ p و k و m حتى تكون المقارنة عادلة.
         n: int,
         target_avg_degree: float = 4.0,
     ) -> Dict[str, Dict[str, Any]]:

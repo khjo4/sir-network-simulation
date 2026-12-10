@@ -175,7 +175,7 @@ class ExperimentRunner:
     # ------------------------------------------------------------------
     # Repeated experiments
     # ------------------------------------------------------------------
-
+    #تشغيل متعدد التكرارات، بتاخد الإعدادات والعدد والتقدير والشبكة والعلامة استخدم المونت كارلو للحصول على نتائج موثوقة.
     def run_repeated(
         self,
         config: SimulationConfig,
@@ -244,7 +244,7 @@ class ExperimentRunner:
     # Network comparison
     # ------------------------------------------------------------------
 
-    def compare_networks(
+    def compare_networks( #مقارنة الشبكات الثلاثة، بتاخد العدد والبيتا والجاما والمصابين الأوائل والحد الأقصى للخطوات والدرجة المستهدفة والعدد والتقدير والشبكة والعلامة.
         self,
         n: int = 100,
         beta: float = 0.3,
@@ -293,7 +293,7 @@ class ExperimentRunner:
     # Sensitivity analysis
     # ------------------------------------------------------------------
 
-    def sensitivity_analysis(
+    def sensitivity_analysis( #تحليل الحساسية، بتاخد العدد والشبكة والبيتا والجاما والمصابين الأوائل والحد الأقصى للخطوات والعدد والتقدير والشبكة والعلامة والدرجة المستهدفة والتقدير والشبكة والعلامة.
         self,
         n: int = 80,
         network_type: str = "watts_strogatz",
@@ -528,7 +528,7 @@ class ExperimentRunner:
         if network_params:
             return {k: v for k, v in network_params.items() if k != "n"}
         nt = NetworkType.from_string(str(network_type)).value
-        comparable = NetworkGenerator.comparable_parameters(n, target_avg_degree)
+        comparable = NetworkGenerator.comparable_parameters(n, target_avg_degree)#بتحوّل الدرجة المستهدفة لـ p و k و m حتى تكون المقارنة عادلة.
         return {k: v for k, v in comparable[nt].items() if k != "n"}
 
     @staticmethod

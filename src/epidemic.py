@@ -13,7 +13,7 @@ from .agent import Agent, HealthState
 
 
 @dataclass
-class SimulationConfig:
+class SimulationConfig: #الإعدادات اللي بتختاريها، متل β و γ والدرجة المستهدفة.تجمع ثم يتم تشغيل الدالة validate
     """
     إعدادات المحاكاة (Simulation Configuration).
 
@@ -46,7 +46,7 @@ class SimulationConfig:
     network_type: str = "watts_strogatz"
     network_params: Dict[str, Any] = field(default_factory=dict)
 
-    def validate(self) -> None:
+    def validate(self) -> None:#التحقق من الإعدادات الصحيحة.
         """Raise ValueError if any parameter is invalid."""
         if self.n < 1:
             raise ValueError(f"Population n must be ≥ 1, got {self.n}")
@@ -160,7 +160,7 @@ class EpidemicSimulation:
     # ------------------------------------------------------------------
     # Initialisation
     # ------------------------------------------------------------------
-
+    #اختيار المصابين الأوائل عشوائياً.
     def seed_infection(
         self,
         n_infected: Optional[int] = None,
@@ -205,7 +205,7 @@ class EpidemicSimulation:
     # ------------------------------------------------------------------
     # Infection probability (pure function — also tested independently)
     # ------------------------------------------------------------------
-
+    #المعادلة اللي بتحسب احتمال العدوى.
     @staticmethod
     def infection_probability(beta: float, k_infected_neighbors: int) -> float:
         """
@@ -231,7 +231,7 @@ class EpidemicSimulation:
     # ------------------------------------------------------------------
     # Single time-step
     # ------------------------------------------------------------------
-
+    #خطوة زمنية كاملة، بتاخد اللقطة وبتطبّق العدوى والتعافي والتحديث المتزامن.
     def step(self) -> Dict[str, Any]:
         """
         Execute one synchronous time step.
@@ -293,7 +293,7 @@ class EpidemicSimulation:
     # ------------------------------------------------------------------
     # Full run
     # ------------------------------------------------------------------
-
+    # الحلقة اللي بتوقف لما I = 0 أو لما توصل للحد الأقصى.
     def run(
         self,
         max_steps: Optional[int] = None,

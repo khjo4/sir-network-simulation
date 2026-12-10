@@ -34,7 +34,7 @@ class EpidemicMetrics:
     def to_series(self) -> pd.Series:
         return pd.Series(self.to_dict())
 
-
+#الدالة
 def compute_metrics(result: SimulationResult) -> EpidemicMetrics:
     """
     Compute epidemic metrics from a SimulationResult.

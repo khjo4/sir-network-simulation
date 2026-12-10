@@ -2,7 +2,7 @@
 محاكاة انتشار الأوبئة على الشبكات الاجتماعية
 مشروع مقرر النمذجة والمحاكاة
 """
-
+#الإعدادات اللي بتختاريها، متل β و γ والدرجة المستهدفة.
 from __future__ import annotations
 
 from pathlib import Path
@@ -623,8 +623,8 @@ with tab_network:
         n = st.slider("عدد الأفراد N", 20, 300, 80, 10)
         seed = st.number_input("البذرة العشوائية", 0, 99999, 42)
         max_show = st.slider("حد العرض للرسم", 30, 200, 100, 10)
-        fair = st.checkbox("درجة متوسطة متقاربة للمقارنة", value=True)
-        target_k = st.slider("الدرجة المستهدفة", 2.0, 10.0, 4.0, 0.5) if fair else 4.0
+        fair = st.checkbox("درجة متوسطة متقاربة للمقارنة", value=True)#درجة متوسطة متقاربة للمقارنة
+        target_k = st.slider("الدرجة المستهدفة", 2.0, 10.0, 4.0, 0.5) if fair else 4.0#الدرجة المستهدفة
 
         params = {}
         if fair:
@@ -737,7 +737,7 @@ with tab_network:
             else:
                 n_inf = int(preview_infected)
                 nodes = list(g.nodes())
-                rng = np.random.default_rng(int(seed) + 17)
+                rng = np.random.default_rng(int(seed) + 17) #seed زيادة بـ 17 لتجنب التطابق في المحاكاة.
                 chosen = (
                     [int(x) for x in rng.choice(nodes, size=min(n_inf, len(nodes)), replace=False)]
                     if n_inf > 0 and nodes

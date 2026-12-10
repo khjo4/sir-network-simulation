@@ -80,7 +80,7 @@ class TestPopulationConservation:
         sim = _make_sim(n=40, seed=7)
         result = sim.run()
         assert result.population_check()
-        for _, row in result.history.iterrows():
+        for _, row in result.history.iterrows():#التحقق من أن S + I + R = N في كل لقطة.
             assert row["S"] + row["I"] + row["R"] == 40
             assert row["S"] >= 0 and row["I"] >= 0 and row["R"] >= 0
 
