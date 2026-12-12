@@ -15,3 +15,4 @@ outputs/*
 !outputs/.gitkeep
 !outputs/مثال_*
 results/
+run.bat
