@@ -1,6 +1,13 @@
-# محاكاة انتشار الأوبئة على الشبكات الاجتماعية
+# SIR Network Simulation
 
-مشروع مقرر **النمذجة والمحاكاة** — نموذج SIR قائم على الوكلاء فوق ثلاث شبكات اجتماعية.
+**محاكاة انتشار الأوبئة على الشبكات الاجتماعية**
+
+مشروع مقرر **النمذجة والمحاكاة** — نموذج SIR قائم على الوكلاء (Agent-Based) فوق ثلاث شبكات اجتماعية:
+إردوش–ريني (Erdős–Rényi)، واتس–ستروغاتز (Watts–Strogatz / عالم صغير)، وباراباسي–ألبرت (Barabási–Albert / خالية من المقياس).
+
+**Agent-based SIR epidemic simulation on ER, Watts–Strogatz, and Barabási–Albert networks**, built with Python, Streamlit, NetworkX and Plotly.
+
+Repository: [https://github.com/khjo4/sir-network-simulation](https://github.com/khjo4/sir-network-simulation)
 
 > كل فرد = وكيل مستقل. العدوى تتم عبر الجيران فقط، ومنحنيات SIR ناتج عن المحاكاة وليست بديلاً عنها.
 
@@ -40,7 +47,8 @@ P_i = 1 - (1-\beta)^{k_i}
 ## هيكل المشروع
 
 ```
-semolation/
+sir-network-simulation/
+├── app.py               # نقطة التشغيل (تشغّل main.py)
 ├── main.py              # الواجهة التفاعلية (ملف واحد + تبويبات)
 ├── src/                 # منطق المحاكاة
 │   ├── agent.py         # الوكيل وحالاته
@@ -48,10 +56,12 @@ semolation/
 │   ├── epidemic.py      # محرك المحاكاة
 │   ├── experiments.py   # تكرارات ومقارنة وحساسية
 │   ├── metrics.py       # مؤشرات الوباء
-│   └── plots.py         # الرسوم
+│   ├── plots.py         # الرسوم
+│   └── fonts.py         # خط Cairo المضمّن
 ├── tests/               # اختبارات pytest
-├── scripts/             # توليد أمثلة
+├── scripts/             # توليد أمثلة وتقرير
 ├── outputs/             # نتائج التصدير
+├── assets/              # الأيقونة والخطوط
 ├── requirements.txt
 └── README.md
 ```
@@ -60,34 +70,61 @@ semolation/
 
 ## التشغيل
 
+**المتطلبات:** Python 3.10 أو أحدث، و [Git](https://git-scm.com/) (أو نزّل المشروع كملف ZIP).
+
+### 1) الحصول على المشروع
+
 ```bash
-python -m venv .venv
+git clone https://github.com/khjo4/sir-network-simulation.git
+cd sir-network-simulation
 ```
+
+أو بدون Git: افتح [صفحة المشروع](https://github.com/khjo4/sir-network-simulation) ← زر **Code** ← **Download ZIP** ← فك الضغط ← ادخل مجلد `sir-network-simulation-main`.
+
+### 2) إنشاء البيئة الافتراضية وتثبيت المكتبات
 
 **ويندوز (PowerShell):**
 
 ```powershell
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
+
+إذا منع PowerShell تفعيل البيئة (execution policy)، استخدم بدلاً منه `.venv\Scripts\activate.bat` في موجه الأوامر CMD، أو شغّل الأوامر مباشرة عبر `.venv\Scripts\python.exe`.
 
 **لينكس و macOS:**
 
 ```bash
+python3 -m venv .venv
 source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
+### 3) تشغيل التطبيق
+
 ```bash
-pip install -r requirements.txt
+streamlit run app.py
+```
 
-streamlit run main.py
-# أو: streamlit run app.py
+ثم افتح المتصفح على: [http://localhost:8501](http://localhost:8501)
+(عادةً يفتح المتصفح تلقائياً.)
 
-pytest -v
+لإيقاف التطبيق: اضغط `Ctrl + C` في نافذة الأوامر.
+
+### 4) تشغيل الاختبارات
+
+```bash
+python -m pytest
+```
+
+اختياري — توليد ملفات أمثلة في مجلد `outputs/`:
+
+```bash
 python scripts/generate_examples.py
 ```
 
-إذا ظهر خطأ `app.py` غير موجود أو صفحة فاضية، تأكد أنك داخل مجلد المشروع `semolation` وأن البيئة الافتراضية مفعّلة.
-
+إذا ظهر خطأ `app.py` غير موجود أو صفحة فاضية، تأكد أنك داخل مجلد المشروع `sir-network-simulation` وأن البيئة الافتراضية مفعّلة والمكتبات مثبّتة.
 
 ---
 
@@ -132,3 +169,9 @@ python scripts/generate_examples.py
 - وضّح التحديث المتزامن
 - بيّن لماذا نقارب متوسط الدرجة عند المقارنة
 - اعرض اختلافاً واحداً واضحاً بين الشبكات (مثلاً سرعة الذروة)
+
+---
+
+## إعداد الطالبة
+
+**خديجة خليل الصالح** — Khadeja Al-Saleh

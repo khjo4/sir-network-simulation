@@ -41,7 +41,7 @@ def test_requirements_and_readme_polish():
     assert "matplotlib" not in requirements
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "semolation/" in readme
+    assert "sir-network-simulation/" in readme
     assert "semo/" not in readme
     assert "d:\\semo" not in readme
     assert "source .venv/bin/activate" in readme
